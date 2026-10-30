@@ -144,7 +144,7 @@ services:
     env_file: "./influxdb/fms-demo.env"
     environment:
       INFLUXDB_TOKEN_FILE: "/tmp/fms-demo.token"
-      RUST_LOG: "info"
+      RUST_LOG: "${FMS_SERVER_LOG_CONFIG:-info}"
     volumes:
       - type: "volume"
         source: "influxdb-auth"
