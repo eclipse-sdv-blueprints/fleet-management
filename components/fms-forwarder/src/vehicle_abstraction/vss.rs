@@ -44,6 +44,10 @@ pub const FMS_VEHICLE_TACHOGRAPH_DRIVER1_ISCARDPRESENT: &str =
     "Vehicle.Tachograph.Driver.Driver1.IsCardPresent";
 pub const FMS_VEHICLE_TACHOGRAPH_DRIVER1_WORKINGSTATE: &str =
     "Vehicle.Tachograph.Driver.Driver1.WorkingState";
+pub const FMS_VEHICLE_TACHOGRAPH_DRIVER2_CARDISSUINGMEMBERSTATE: &str =
+    "Vehicle.Tachograph.Driver.Driver2.CardIssuingMemberState";
+pub const FMS_VEHICLE_TACHOGRAPH_DRIVER2_IDENTIFICATION: &str =
+    "Vehicle.Tachograph.Driver.Driver2.Identification";
 pub const FMS_VEHICLE_TACHOGRAPH_DRIVER2_ISCARDPRESENT: &str =
     "Vehicle.Tachograph.Driver.Driver2.IsCardPresent";
 pub const FMS_VEHICLE_TACHOGRAPH_DRIVER2_WORKINGSTATE: &str =

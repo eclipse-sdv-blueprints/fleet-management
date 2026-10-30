@@ -330,6 +330,14 @@ pub fn new_vehicle_status(data: VssData) -> Result<VehicleStatus, DatabrokerErro
             .wheel_based_speed = f64::try_from(value).ok();
     }
 
+    if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER1_CARDISSUINGMEMBERSTATE) {
+        vehicle_status
+            .driver1_id
+            .mut_or_insert_default()
+            .tacho_driver_identification
+            .mut_or_insert_default()
+            .card_issuing_memberState = String::try_from(value).unwrap_or_default();
+    }
     if let Some(value) = data
         .get(vss::VSS_VEHICLE_DRIVER_IDENTIFIER_SUBJECT)
         .or_else(|| data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER1_IDENTIFICATION))
@@ -346,6 +354,26 @@ pub fn new_vehicle_status(data: VssData) -> Result<VehicleStatus, DatabrokerErro
             .snapshot_data
             .mut_or_insert_default()
             .driver1_working_state = String::try_from(value).ok();
+    }
+    if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER2_CARDISSUINGMEMBERSTATE) {
+        vehicle_status
+            .snapshot_data
+            .mut_or_insert_default()
+            .driver2_id
+            .mut_or_insert_default()
+            .tacho_driver_identification
+            .mut_or_insert_default()
+            .card_issuing_memberState = String::try_from(value).unwrap_or_default();
+    }
+    if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER2_IDENTIFICATION) {
+        vehicle_status
+            .snapshot_data
+            .mut_or_insert_default()
+            .driver2_id
+            .mut_or_insert_default()
+            .tacho_driver_identification
+            .mut_or_insert_default()
+            .driver_identification = String::try_from(value).unwrap_or_default();
     }
     if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER2_WORKINGSTATE) {
         vehicle_status

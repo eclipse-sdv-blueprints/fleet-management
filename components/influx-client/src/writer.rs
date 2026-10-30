@@ -167,6 +167,20 @@ fn build_snapshot_measurement(
         if let Some(value) = snapshot_data.driver1_working_state.as_ref() {
             builder = builder.field(crate::FIELD_DRIVER1_WORKING_STATE, value.to_owned());
         }
+        if let Some(tacho_driver_id) = snapshot_data
+            .driver2_id
+            .as_ref()
+            .and_then(|driver_id| driver_id.tacho_driver_identification.as_ref())
+        {
+            builder = builder.field(
+                crate::FIELD_DRIVER2_ID,
+                tacho_driver_id.driver_identification.to_owned(),
+            );
+            builder = builder.field(
+                crate::FIELD_DRIVER2_CARD_ISSUER,
+                tacho_driver_id.card_issuing_memberState.to_owned(),
+            );
+        }
         if let Some(value) = snapshot_data.driver2_working_state.as_ref() {
             builder = builder.field(crate::FIELD_DRIVER2_WORKING_STATE, value.to_owned());
         }
@@ -218,23 +232,6 @@ fn build_snapshot_measurement(
             if let Some(value) = distance_to_empty.total {
                 builder = builder.field(crate::FIELD_ESTIMATED_DIST_TO_EMPTY_TOTAL, value);
             }
-        }
-
-        if let Some(tacho_driver_id) = snapshot_data
-            .driver2_id
-            .clone()
-            .into_option()
-            .and_then(|driver_id| driver_id.tacho_driver_identification.into_option())
-        {
-            builder = builder
-                .field(
-                    crate::FIELD_DRIVER2_ID,
-                    tacho_driver_id.driver_identification,
-                )
-                .field(
-                    crate::FIELD_DRIVER2_CARD_ISSUER,
-                    tacho_driver_id.card_issuing_memberState,
-                );
         }
     }
 
