@@ -32,16 +32,7 @@ readme.workspace = true
 [dependencies]
 async-trait = { workspace = true }
 chrono = { workspace = true, features = ["std"] }
-clap = { workspace = true, features = [
-    "std",
-    "derive",
-    "env",
-    "color",
-    "help",
-    "usage",
-    "error-context",
-    "suggestions",
-] }
+clap = { workspace = true }
 duration-str = { version = "0.21.0", default-features = false, features = [
     "time",
 ] }

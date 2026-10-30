@@ -32,16 +32,7 @@ readme.workspace = true
 [dependencies]
 axum = "0.8.1"
 chrono = { workspace = true, features = ["clock", "serde"] }
-clap = { workspace = true, features = [
-    "std",
-    "derive",
-    "env",
-    "color",
-    "help",
-    "usage",
-    "error-context",
-    "suggestions",
-] }
+clap = { workspace = true }
 const_format = { version = "0.2" }
 env_logger = { workspace = true }
 influx-client = { workspace = true }

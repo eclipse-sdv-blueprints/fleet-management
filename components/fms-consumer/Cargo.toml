@@ -31,16 +31,7 @@ readme.workspace = true
 
 [dependencies]
 async-trait = { workspace = true }
-clap = { workspace = true, features = [
-    "std",
-    "derive",
-    "env",
-    "color",
-    "help",
-    "usage",
-    "error-context",
-    "suggestions",
-] }
+clap = { workspace = true }
 env_logger = { workspace = true }
 fms-proto = { workspace = true }
 fms-zenoh = { workspace = true }
