@@ -119,7 +119,8 @@ message SnapshotData {
   optional double engine_speed = 4;
   // The electric motor speed in rev/min.
   optional double electric_motor_speed = 5;
-  // Type of fuel currently being utilized by the vehicle acc. j1939's SPN 5837.
+  // Type of fuel currently being utilized by the vehicle.
+  // HEX encoding of the fuel type according to j1939's SPN 5837.
   optional string fuel_type = 6;
   // The fuel level percentage.
   optional double fuel_level1 = 7;
