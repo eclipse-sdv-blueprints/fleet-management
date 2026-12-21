@@ -25,9 +25,6 @@ services:
     image: eclipse/zenoh:1.10.0
     networks:
       - "fms-backend"
-      - "fms-vehicle-1"
-      - "fms-vehicle-2"
-      - "fms-vehicle-3"
     ports:
       - ${FMS_ZENOH_BIND_HOST:-127.0.0.1}:7447:7447/tcp
     restart: unless-stopped
