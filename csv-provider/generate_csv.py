@@ -415,12 +415,17 @@ class VehicleState:
         # Adjust fuel consumption (simpler, based directly on current speed)
         if self.engine_speed > 0:
             # Higher consumption at higher speed
-            base_consumption = 0.01 + (self.vehicle_speed / 1000)
+            base_consumption = 0.000333 + 0.0000222 * self.vehicle_speed + 0.000000236 * (self.vehicle_speed ** 2)
             self.fuel_level = max(0, self.fuel_level - base_consumption)
 
             # AdBlue consumption (slower than fuel)
+            # Typical AdBlue consumption seems to be around 4-8% of the fuel consumption.
+            # We also add an "idle suppression term" to account for the suppression of
+            # ad-blue injections when the truck is not moving.
             self.adblue_level = max(
-                0, self.adblue_level - base_consumption * 0.7)
+                0,
+                self.adblue_level - base_consumption * 0.06 * (1.0 - math.exp(-self.vehicle_speed/3.0))
+            )
 
         # Update distance
         if self.vehicle_speed > 0:
