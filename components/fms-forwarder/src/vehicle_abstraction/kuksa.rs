@@ -50,6 +50,47 @@ fn rounded_f64_to_u32(value: f64) -> Option<u32> {
     }
 }
 
+fn vss_fuel_type_to_spn_5837_id(vss_fuel_type: String) -> Option<String> {
+    let code: u8 = match vss_fuel_type.as_str() {
+        "NONE" => 0x00,
+        "GAS" => 0x01,
+        "METH" => 0x02,
+        "ETH" => 0x03,
+        "DSL" => 0x04,
+        "LPG" => 0x05,
+        "CNG" => 0x06,
+        "PROP" => 0x07,
+        "ELEC" => 0x08,
+        "BI_GAS" => 0x09,
+        "BI_METH" => 0x0A,
+        "BI_ETH" => 0x0B,
+        "BI_LPG" => 0x0C,
+        "BI_CNG" => 0x0D,
+        "BI_PROP" => 0x0E,
+        "BI_ELEC" => 0x0F,
+        "BI_MIX" => 0x10,
+        "HYB_GAS" => 0x11,
+        "HYB_ETH" => 0x12,
+        "HYB_DSL" => 0x13,
+        "HYB_ELEC" => 0x14,
+        "HYB_MIX" => 0x15,
+        "HYB_REG" => 0x16,
+        "NG" => 0x17,
+        "BI_NG" => 0x18,
+        "BI_DSL" => 0x19,
+        "ERROR" => 0xFE,
+        "NOT_AVAILABLE" => 0xFF,
+        _ => {
+            debug!(
+                "Cannot map VSS fuel type to j1939 fuel type code: {}",
+                vss_fuel_type
+            );
+            return None;
+        }
+    };
+    Some(format!("{:02X}", code))
+}
+
 fn timestamp_from_iso8601_date(iso_date: &str) -> Option<Timestamp> {
     match chrono::NaiveDate::parse_from_str(iso_date, "%Y-%m-%d") {
         Ok(date) => {
@@ -243,7 +284,9 @@ pub fn new_vehicle_status(data: VssData) -> Result<VehicleStatus, DatabrokerErro
         vehicle_status
             .snapshot_data
             .mut_or_insert_default()
-            .fuel_type = String::try_from(value).ok();
+            .fuel_type = String::try_from(value)
+            .ok()
+            .and_then(vss_fuel_type_to_spn_5837_id);
     }
 
     if let Some(value) = data.get(vss::FMS_VEHICLE_POWERTRAIN_FUELSYSTEM_ACCUMULATEDCONSUMPTION) {
@@ -287,6 +330,14 @@ pub fn new_vehicle_status(data: VssData) -> Result<VehicleStatus, DatabrokerErro
             .wheel_based_speed = f64::try_from(value).ok();
     }
 
+    if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER1_CARDISSUINGMEMBERSTATE) {
+        vehicle_status
+            .driver1_id
+            .mut_or_insert_default()
+            .tacho_driver_identification
+            .mut_or_insert_default()
+            .card_issuing_memberState = String::try_from(value).unwrap_or_default();
+    }
     if let Some(value) = data
         .get(vss::VSS_VEHICLE_DRIVER_IDENTIFIER_SUBJECT)
         .or_else(|| data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER1_IDENTIFICATION))
@@ -303,6 +354,26 @@ pub fn new_vehicle_status(data: VssData) -> Result<VehicleStatus, DatabrokerErro
             .snapshot_data
             .mut_or_insert_default()
             .driver1_working_state = String::try_from(value).ok();
+    }
+    if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER2_CARDISSUINGMEMBERSTATE) {
+        vehicle_status
+            .snapshot_data
+            .mut_or_insert_default()
+            .driver2_id
+            .mut_or_insert_default()
+            .tacho_driver_identification
+            .mut_or_insert_default()
+            .card_issuing_memberState = String::try_from(value).unwrap_or_default();
+    }
+    if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER2_IDENTIFICATION) {
+        vehicle_status
+            .snapshot_data
+            .mut_or_insert_default()
+            .driver2_id
+            .mut_or_insert_default()
+            .tacho_driver_identification
+            .mut_or_insert_default()
+            .driver_identification = String::try_from(value).unwrap_or_default();
     }
     if let Some(value) = data.get(vss::FMS_VEHICLE_TACHOGRAPH_DRIVER2_WORKINGSTATE) {
         vehicle_status
