@@ -21,7 +21,13 @@ networks:
   fms-backend:
     driver: overlay
     attachable: true
-  fms-vehicle:
+  fms-vehicle-1:
+    driver: overlay
+    attachable: true
+  fms-vehicle-2:
+    driver: overlay
+    attachable: true
+  fms-vehicle-3:
     driver: overlay
     attachable: true
 
@@ -51,6 +57,10 @@ services:
         read_only: true
     ports:
       - "127.0.0.1:8080:8080"
+
+  #
+  # Back end services
+  #
 
   influxdb:
     image: "docker.io/library/influxdb:2.7"
@@ -163,70 +173,6 @@ services:
         target: "/tmp"
         read_only: true
 
-  databroker:
-    image: "ghcr.io/eclipse-kuksa/kuksa-databroker:0.7.1"
-    cap_drop: *default-drops
-    networks:
-      - "fms-vehicle"
-    ports:
-      - "${FMS_DATABROKER_BIND_HOST:-127.0.0.1}:55555:55556"
-    configs:
-      - "vss_overlay.json"
-    environment:
-      KUKSA_DATABROKER_ADDR: "0.0.0.0"
-      KUKSA_DATABROKER_PORT: "55556"
-      KUKSA_DATABROKER_METADATA_FILE: "/vss_overlay.json"
-      RUST_LOG: "info"
-    # for the time being, we do not use TLS secured connections to Databroker
-    command: "--insecure"
-
-  wait-for-databroker:
-    image: drevops/docker-wait-for-dependencies:26.10.0
-    networks:
-      - "fms-vehicle"
-    depends_on:
-      - databroker
-    environment:
-      SLEEP_LENGTH: "1"
-      TIMEOUT_LENGTH: "60"
-    command: "databroker:55556"
-    restart: "no"
-
-  csv-provider:
-    image: "ghcr.io/eclipse-kuksa/kuksa-csv-provider/csv-provider:0.4.6"
-    cap_drop: *default-drops
-    networks:
-      - "fms-vehicle"
-    depends_on:
-      wait-for-databroker:
-        condition: service_completed_successfully
-    volumes:
-      - "./csv-provider/truck1_signals.csv:/dist/signals.csv"
-    environment:
-      PROVIDER_INFINITE: 1
-      PROVIDER_LOG_LEVEL: "INFO"
-      KUKSA_DATA_BROKER_ADDR: "databroker"
-      KUKSA_DATA_BROKER_PORT: "55556"
-
-  fms-forwarder:
-    image: "ghcr.io/eclipse-sdv-blueprints/fleet-management/fms-forwarder:main"
-    build:
-      context: "./components"
-      dockerfile: "./fms-forwarder/Dockerfile"
-    cap_drop: *default-drops
-    networks:
-      - "fms-backend"
-      - "fms-vehicle"
-    depends_on:
-      # allow the CSV provider to publish the VIN to the Databroker
-      csv-provider:
-        condition: service_started
-    environment:
-      KUKSA_DATABROKER_URI: "http://databroker:55556"
-      TIMER_INTERVAL: "${FMS_FORWARDER_TIMER_INTERVAL:-2000ms}"
-      RUST_LOG: "${FMS_FORWARDER_LOG_CONFIG:-info,fms_forwarder=info}"
-      TRUST_STORE_PATH: "${FMS_FORWARDER_TRUST_STORE_PATH:-/etc/ssl/certs/ca-certificates.crt}"
-
   fleet-analysis-backend:
     build:
       context: "./components/backend-fleet-analysis-java"
@@ -247,4 +193,151 @@ services:
       - type: "volume"
         source: "influxdb-auth"
         target: "/tmp"
+
+
+
+  #
+  # In-Vehicle services
+  #
+
+  # Waits for all databrokers to become ready
+  wait-for-databrokers:
+    image: drevops/docker-wait-for-dependencies:26.10.0
+    networks:
+      - "fms-vehicle-1"
+      - "fms-vehicle-2"
+      - "fms-vehicle-3"
+    depends_on:
+      - databroker-1
+      - databroker-2
+      - databroker-3
+    environment:
+      SLEEP_LENGTH: "1"
+      TIMEOUT_LENGTH: "60"
+    command: "databroker-1:55556 databroker-2:55556 databroker-3:55556"
+    restart: "no"
+
+  # First set of vehicle services
+  databroker-1:
+    image: "ghcr.io/eclipse-kuksa/kuksa-databroker:0.7.1"
+    cap_drop: *default-drops
+    networks:
+      - "fms-vehicle-1"
+    ports:
+      - "${FMS_DATABROKER_1_BIND_HOST:-127.0.0.1}:55555:55556"
+    configs:
+      - "vss_overlay.json"
+    environment:
+      KUKSA_DATABROKER_ADDR: "0.0.0.0"
+      KUKSA_DATABROKER_PORT: "55556"
+      KUKSA_DATABROKER_METADATA_FILE: "/vss_overlay.json"
+      RUST_LOG: "info"
+    # for the time being, we do not use TLS secured connections to Databroker
+    command: "--insecure"
+
+  csv-provider-1:
+    image: "ghcr.io/eclipse-kuksa/kuksa-csv-provider/csv-provider:0.4.6"
+    cap_drop: *default-drops
+    networks:
+      - "fms-vehicle-1"
+    depends_on:
+      wait-for-databrokers:
+        condition: service_completed_successfully
+    volumes:
+      - "./csv-provider/truck1_signals.csv:/dist/signals.csv"
+    environment:
+      PROVIDER_INFINITE: 1
+      PROVIDER_LOG_LEVEL: "INFO"
+      KUKSA_DATA_BROKER_ADDR: "databroker-1"
+      KUKSA_DATA_BROKER_PORT: "55556"
+
+  fms-forwarder-1:
+    image: "ghcr.io/eclipse-sdv-blueprints/fleet-management/fms-forwarder:main"
+    build:
+      context: "./components"
+      dockerfile: "./fms-forwarder/Dockerfile"
+    cap_drop: *default-drops
+    networks:
+      - "fms-backend"
+      - "fms-vehicle-1"
+    depends_on:
+      # allow the CSV provider to publish the VIN to the Databroker
+      csv-provider-1:
+        condition: service_started
+    environment:
+      KUKSA_DATABROKER_URI: "http://databroker-1:55556"
+      TIMER_INTERVAL: "${FMS_FORWARDER_TIMER_INTERVAL:-2000ms}"
+      RUST_LOG: "${FMS_FORWARDER_LOG_CONFIG:-info,fms_forwarder=info}"
+      TRUST_STORE_PATH: "${FMS_FORWARDER_TRUST_STORE_PATH:-/etc/ssl/certs/ca-certificates.crt}"
+
+  # Second set of vehicle services
+  databroker-2:
+    extends: databroker-1
+    networks: !override
+      - "fms-vehicle-2"
+    ports: !override
+      - "${FMS_DATABROKER_2_BIND_HOST:-127.0.0.1}:55554:55556"
+
+  csv-provider-2:
+    extends: csv-provider-1
+    networks: !override
+      - "fms-vehicle-2"
+    volumes: !override
+      - "./csv-provider/truck2_signals.csv:/dist/signals.csv"
+    environment:
+      PROVIDER_INFINITE: 1
+      PROVIDER_LOG_LEVEL: "INFO"
+      KUKSA_DATA_BROKER_ADDR: "databroker-2"
+      KUKSA_DATA_BROKER_PORT: "55556"
+
+  fms-forwarder-2:
+    extends: fms-forwarder-1
+    networks: !override
+      - "fms-backend"
+      - "fms-vehicle-2"
+    depends_on:
+      # allow the CSV provider to publish the VIN to the Databroker
+      csv-provider-2:
+        condition: service_started
+    environment:
+      KUKSA_DATABROKER_URI: "http://databroker-2:55556"
+      TIMER_INTERVAL: "${FMS_FORWARDER_TIMER_INTERVAL:-2000ms}"
+      RUST_LOG: "${FMS_FORWARDER_LOG_CONFIG:-info,fms_forwarder=info}"
+      TRUST_STORE_PATH: "${FMS_FORWARDER_TRUST_STORE_PATH:-/etc/ssl/certs/ca-certificates.crt}"
+
+  # Third set of vehicle services
+  databroker-3:
+    extends: databroker-1
+    networks: !override
+      - "fms-vehicle-3"
+    ports: !override
+      - "${FMS_DATABROKER_3_BIND_HOST:-127.0.0.1}:55553:55556"
+
+  csv-provider-3:
+    extends: csv-provider-1
+    networks: !override
+      - "fms-vehicle-3"
+    environment:
+      PROVIDER_INFINITE: 1
+      PROVIDER_LOG_LEVEL: "INFO"
+      KUKSA_DATA_BROKER_ADDR: "databroker-3"
+      KUKSA_DATA_BROKER_PORT: "55556"
+    volumes: !override
+      - "./csv-provider/truck3_signals.csv:/dist/signals.csv"
+
+  fms-forwarder-3:
+    extends: fms-forwarder-1
+    networks: !override
+      - "fms-backend"
+      - "fms-vehicle-3"
+    depends_on:
+      # allow the CSV provider to publish the VIN to the Databroker
+      csv-provider-3:
+        condition: service_started
+    environment:
+      KUKSA_DATABROKER_URI: "http://databroker-3:55556"
+      TIMER_INTERVAL: "${FMS_FORWARDER_TIMER_INTERVAL:-2000ms}"
+      RUST_LOG: "${FMS_FORWARDER_LOG_CONFIG:-info,fms_forwarder=info}"
+      TRUST_STORE_PATH: "${FMS_FORWARDER_TRUST_STORE_PATH:-/etc/ssl/certs/ca-certificates.crt}"
+
 

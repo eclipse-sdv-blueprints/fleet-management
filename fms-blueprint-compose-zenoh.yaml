@@ -25,7 +25,6 @@ services:
     image: eclipse/zenoh:1.10.0
     networks:
       - "fms-backend"
-      - "fms-vehicle"
     ports:
       - ${FMS_ZENOH_BIND_HOST:-127.0.0.1}:7447:7447/tcp
     restart: unless-stopped
@@ -40,7 +39,23 @@ services:
     volumes:
       - ./config/zenoh/config-client.json5:/zenoh-config.json5
 
-  fms-forwarder:
+  fms-forwarder-1:
+    command: "zenoh -c /zenoh-config.json5"
+    depends_on:
+      fms-zenoh-router:
+        condition: service_started
+    volumes:
+      - ./config/zenoh/config-client.json5:/zenoh-config.json5
+
+  fms-forwarder-2:
+    command: "zenoh -c /zenoh-config.json5"
+    depends_on:
+      fms-zenoh-router:
+        condition: service_started
+    volumes:
+      - ./config/zenoh/config-client.json5:/zenoh-config.json5
+
+  fms-forwarder-3:
     command: "zenoh -c /zenoh-config.json5"
     depends_on:
       fms-zenoh-router:
